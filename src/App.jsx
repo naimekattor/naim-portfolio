@@ -7,13 +7,15 @@ import Portfolio from './Pages/Portfolio';
 import Blog from './Pages/Blog';
 import Contact from './Pages/Contact';
 import Layout from './Layout.jsx/Layout';
+import HomePage from './Pages/HomePage';
+import ChatBot from './Components/ChatBot';
 
 const App = () => {
   return (
     <div>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route index element={<HomePage />} />
           <Route path="about" element={<About />} />
           <Route path="service" element={<Service />} />
           <Route path="skills" element={<Skills />} />
@@ -22,6 +24,7 @@ const App = () => {
           <Route path="contact" element={<Contact />} />
         </Route>
       </Routes>
+       <ChatBot />
     </div>
   );
 };

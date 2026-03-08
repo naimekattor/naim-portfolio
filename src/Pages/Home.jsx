@@ -1,203 +1,298 @@
 import { useState, useEffect, useRef } from "react";
-import { IoMdPlay } from "react-icons/io";
-import { FaArrowRight } from "react-icons/fa";
-import { AiOutlineDown } from "react-icons/ai";
-import Typewriter from "typewriter-effect";
-import { Link } from "react-router-dom";
-import naim from "../assets/images/banner3.png";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Sphere, Stars, OrbitControls, Text, MeshWobbleMaterial } from "@react-three/drei";
+import * as THREE from "three";
+import gsap from "gsap";
+
+// 3D Floating Sphere Component
+const FloatingSphere = ({ position, scale, color, speed = 1 }) => {
+  const mesh = useRef();
+  useFrame(({ clock }) => {
+    mesh.current.rotation.x = clock.getElapsedTime() * 0.3 * speed;
+    mesh.current.rotation.y = clock.getElapsedTime() * 0.5 * speed;
+    mesh.current.position.y +=
+      Math.sin(clock.getElapsedTime() * speed + position[0]) * 0.003;
+    mesh.current.position.x +=
+      Math.cos(clock.getElapsedTime() * speed + position[1]) * 0.0015;
+  });
+  return (
+    <mesh ref={mesh} position={position} scale={scale} castShadow>
+      <sphereGeometry args={[1, 64, 64]} />
+      <meshStandardMaterial
+        color={color}
+        roughness={0.3}
+        metalness={0.8}
+        emissive={color}
+        emissiveIntensity={0.3}
+      />
+    </mesh>
+  );
+};
+
+// Holographic Ring Component
+const HolographicRing = ({ position, scale, speed = 1 }) => {
+  const mesh = useRef();
+  useFrame(({ clock }) => {
+    mesh.current.rotation.z = clock.getElapsedTime() * 0.5 * speed;
+  });
+  return (
+    <mesh ref={mesh} position={position} scale={scale}>
+      <torusGeometry args={[1, 0.1, 16, 100]} />
+      <meshStandardMaterial
+        color="#00ffff"
+        emissive="#00ffff"
+        emissiveIntensity={0.8}
+        wireframe={false}
+      />
+    </mesh>
+  );
+};
+
+// Glowing Particles
+const GlowingParticles = () => {
+  const particles = useRef();
+  const count = 100;
+
+  useEffect(() => {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+
+    for (let i = 0; i < count * 3; i++) {
+      positions[i] = (Math.random() - 0.5) * 20;
+    }
+
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    particles.current.geometry = geometry;
+  }, []);
+
+  useFrame(({ clock }) => {
+    particles.current.rotation.y = clock.getElapsedTime() * 0.05;
+  });
+
+  return (
+    <points ref={particles}>
+      <bufferGeometry />
+      <pointsMaterial size={0.15} color="#00ffff" sizeAttenuation transparent />
+    </points>
+  );
+};
+
+// Main 3D Scene
+const Scene3D = () => {
+  return (
+    <Canvas className="fixed inset-0 -z-10" camera={{ position: [0, 0, 8] }}>
+      <ambientLight intensity={0.4} />
+      <pointLight position={[10, 10, 10]} intensity={1} />
+      <pointLight position={[-10, -10, 10]} intensity={0.6} color="#00ffff" />
+      <pointLight position={[0, 10, -10]} intensity={0.8} color="#ff00ff" />
+
+      <Stars radius={200} depth={100} count={5000} factor={6} saturation={0} fade />
+
+      {/* Main rotating spheres */}
+      <FloatingSphere
+        position={[3, 0, -8]}
+        scale={[1.2, 1.2, 1.2]}
+        color="#ff00ff"
+        speed={1.2}
+      />
+      <FloatingSphere
+        position={[-3, 0, -8]}
+        scale={[1.2, 1.2, 1.2]}
+        color="#00ffff"
+        speed={0.9}
+      />
+      <FloatingSphere
+        position={[0, 3, -10]}
+        scale={[0.8, 0.8, 0.8]}
+        color="#00ff00"
+        speed={1.5}
+      />
+
+      {/* Holographic rings */}
+      <HolographicRing position={[3, 0, -8]} scale={[2, 2, 2]} speed={1} />
+      <HolographicRing position={[-3, 0, -8]} scale={[2, 2, 2]} speed={-0.8} />
+
+      {/* Glowing particles */}
+      <GlowingParticles />
+
+      <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.5} />
+    </Canvas>
+  );
+};
+
+// Glitch Text Effect
+const GlitchText = ({ text }) => {
+  const [glitch, setGlitch] = useState(false);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setGlitch(true);
+      setTimeout(() => setGlitch(false), 100);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className={`relative ${glitch ? "animate-pulse" : ""}`}>
+      <div className="relative inline-block">
+        <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold leading-tight">
+          {text}
+        </h1>
+        {glitch && (
+          <>
+            <h1 className="absolute top-0 left-2 text-4xl sm:text-5xl lg:text-7xl font-bold text-cyan-500 opacity-50 mix-blend-screen">
+              {text}
+            </h1>
+            <h1 className="absolute top-1 -left-2 text-4xl sm:text-5xl lg:text-7xl font-bold text-pink-500 opacity-50 mix-blend-screen">
+              {text}
+            </h1>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Main Component
 const Home = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const contentRef = useRef();
+  const [scrollY, setScrollY] = useState(0);
 
-  const profileImageRef = useRef(null);
-  const socialSectionRef = useRef(null);
-  const contentRef = useRef(null);
-
-  // Parallax and scroll effects
   useEffect(() => {
     const handleScroll = () => {
-      const scrollY = window.scrollY;
-      setIsScrolled(scrollY > 50);
-
-      if (profileImageRef.current) {
-        profileImageRef.current.style.transform = `translateY(${
-          scrollY * 0.3
-        }px)`;
+      setScrollY(window.scrollY);
+      if (contentRef.current) {
+        contentRef.current.style.transform = `translateY(${window.scrollY * 0.2}px)`;
       }
     };
-
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Mouse tracking for subtle hover effect
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    gsap.from(contentRef.current, {
+      y: 100,
+      opacity: 0,
+      duration: 1.5,
+      ease: "power3.out",
+    });
   }, []);
 
   const socialLinks = [
-    { label: "Facebook", url: "https://www.facebook.com/" },
-    { label: "Twitter", url: "https://x.com/" },
-    { label: "Instagram", url: "https://www.instagram.com/" },
-    { label: "LinkedIn", url: "https://www.linkedin.com/" },
+    { label: "Facebook", icon: "f" },
+    { label: "Twitter", icon: "𝕏" },
+    { label: "Instagram", icon: "◆" },
+    { label: "LinkedIn", icon: "in" },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-gray-950 to-black text-white overflow-hidden">
-      {/* Background Elements */}
-      <div className="fixed inset-0 -z-10 opacity-30">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-gray-800 rounded-full blur-3xl opacity-20"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-gray-700 rounded-full blur-3xl opacity-20"></div>
+    <div className="min-h-screen relative overflow-hidden bg-black text-white">
+      {/* 3D Background */}
+      <Scene3D />
+
+      {/* Animated gradient overlay */}
+      <div className="fixed inset-0 -z-5 opacity-30">
+        <div className="absolute inset-0 bg-gradient-to-b from-purple-900/20 via-black to-cyan-900/20 animate-pulse"></div>
       </div>
 
-      {/* Main Container */}
-      <div className="relative z-10">
-        {/* Navigation Spacer */}
-        <div className="h-20"></div>
-
-        {/* Hero Section */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center min-h-[calc(100vh-120px)]">
-            {/* Left Section - Image */}
-            <div className="flex items-center justify-center lg:justify-start order-2 lg:order-1">
-              <div className="relative w-full max-w-md">
-                {/* Image Background Glow */}
-                <div className="absolute -inset-4 bg-gradient-to-r from-gray-600 to-gray-800 rounded-2xl blur-lg opacity-30"></div>
-
-                {/* Profile Image */}
-                <div
-                  ref={profileImageRef}
-                  className="relative overflow-hidden rounded-2xl border border-gray-700 bg-gray-900 p-1"
-                >
-                  <div className="aspect-square bg-gradient-to-br from-gray-800 to-black rounded-xl flex items-center justify-center">
-                    {/* <div className="text-center">
-                      <div className="text-6xl font-bold text-gray-700 mb-4">
-                        NK
-                      </div>
-                      <p className="text-gray-500">Portfolio Image</p>
-                    </div> */}
-                    <img src={naim} alt="naim" srcset="" />
-                  </div>
-                </div>
-
-                {/* Social Links Box */}
-                <div
-                  ref={socialSectionRef}
-                  className="absolute -bottom-6 -right-6 bg-white text-black rounded-2xl shadow-2xl p-6 w-fit backdrop-blur-lg border border-gray-200"
-                >
-                  <div className="space-y-3">
-                    {socialLinks.map((link) => (
-                      <a
-                        key={link.label}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm font-semibold hover:text-gray-600 transition-colors duration-300 group"
-                      >
-                        <span className="group-hover:translate-x-1 inline-block transition-transform">
-                          {link.label}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
+      {/* Main Content */}
+      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 py-12">
+        <div ref={contentRef} className="text-center max-w-3xl">
+          {/* Label */}
+          <div className="mb-8 flex justify-center">
+            <div className="px-6 py-2 rounded-full border border-cyan-500/50 bg-cyan-500/10 backdrop-blur-sm">
+              <span className="text-sm font-semibold text-cyan-400 uppercase tracking-widest">
+                ► Welcome to my digital realm
+              </span>
             </div>
+          </div>
 
-            {/* Right Section - Content */}
-            <div
-              ref={contentRef}
-              className="order-1 lg:order-2 text-center lg:text-left"
-            >
-              {/* Subtitle */}
-              <div className="mb-6 inline-block lg:inline-block">
-                <span className="text-sm sm:text-base font-semibold text-gray-400 uppercase tracking-widest">
-                  Welcome to my portfolio
+          {/* Main Title with Glitch Effect */}
+          <div className="mb-8">
+            <p className="text-lg sm:text-xl text-gray-300 mb-4">Hi, I'm</p>
+            <GlitchText text="NAIM" />
+          </div>
+
+          {/* Animated subtitle */}
+          <div className="mb-8">
+            <div className="inline-block">
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-2">
+                <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent animate-pulse">
+                  Web Developer & Creative Technologist
                 </span>
               </div>
-
-              {/* Main Headline */}
-              <div className="mb-8">
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-2 leading-tight">
-                  Hi, I'm{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
-                    Naim
-                  </span>
-                </h1>
-
-                {/* Typewriter Effect */}
-                <div className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-gray-300 h-20 lg:h-24 flex items-center">
-                  <Typewriter
-                    options={{
-                      strings: [
-                        "Web Developer",
-                        "UI/UX Designer",
-                        "Creative Coder",
-                        "Problem Solver",
-                      ],
-                      autoStart: true,
-                      loop: true,
-                      delay: 100,
-                      deleteSpeed: 80,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-base sm:text-lg text-gray-400 mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Crafting beautiful, intuitive digital experiences with 5+ years
-                of expertise. I specialize in building contemporary web
-                applications with meticulous attention to detail and
-                user-centric design.
-              </p>
-
-              {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-12">
-                <Link
-                  to="/portfolio"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white text-black font-semibold rounded-lg hover:bg-gray-200 transition-all duration-300 transform hover:scale-105 group"
-                >
-                  View My Work
-                  <FaArrowRight className="group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  to="/contact"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-4 border border-gray-600 text-white font-semibold rounded-lg hover:border-gray-400 hover:bg-gray-900 transition-all duration-300"
-                >
-                  <IoMdPlay className="text-sm" />
-                  Get In Touch
-                </Link>
-              </div>
-
-              {/* Stats/Features */}
-              <div className="grid grid-cols-3 gap-4 pt-8 border-t border-gray-800">
-                <div className="text-center lg:text-left">
-                  <p className="text-2xl sm:text-3xl font-bold">50+</p>
-                  <p className="text-xs sm:text-sm text-gray-500">Projects</p>
-                </div>
-                <div className="text-center lg:text-left">
-                  <p className="text-2xl sm:text-3xl font-bold">30+</p>
-                  <p className="text-xs sm:text-sm text-gray-500">Clients</p>
-                </div>
-                <div className="text-center lg:text-left">
-                  <p className="text-2xl sm:text-3xl font-bold">5+</p>
-                  <p className="text-xs sm:text-sm text-gray-500">Years Exp</p>
-                </div>
-              </div>
+              <div className="h-1 w-full bg-gradient-to-r from-cyan-500 to-pink-500 rounded-full mb-6"></div>
             </div>
           </div>
 
-          {/* Scroll Indicator */}
-          <div className="flex justify-center items-center py-12 text-gray-500 animate-bounce">
-            <AiOutlineDown className="text-2xl" />
+          {/* Description */}
+          <p className="text-base sm:text-lg text-gray-300 mb-12 leading-relaxed max-w-2xl mx-auto">
+            Crafting immersive, futuristic digital experiences with cutting-edge
+            technology. Building web applications that transcend reality.
+          </p>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-6 justify-center mb-12">
+            <button className="group px-8 py-4 bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-bold rounded-lg hover:shadow-[0_0_20px_rgba(0,255,255,0.5)] transition-all duration-300 transform hover:scale-110">
+              <span className="flex items-center gap-2 justify-center">
+                View Portfolio
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </span>
+            </button>
+
+            <button className="group px-8 py-4 border-2 border-cyan-500 text-cyan-400 font-bold rounded-lg hover:bg-cyan-500/10 hover:shadow-[0_0_20px_rgba(0,255,255,0.3)] transition-all duration-300 backdrop-blur-sm">
+              <span className="flex items-center gap-2 justify-center">
+                ◆ Get In Touch
+              </span>
+            </button>
           </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-6 mb-12 px-4">
+            {[
+              { num: "50+", label: "Projects" },
+              { num: "30+", label: "Clients" },
+              { num: "5+", label: "Years Exp" },
+            ].map((stat, i) => (
+              <div
+                key={i}
+                className="p-4 rounded-lg border border-cyan-500/30 bg-cyan-500/5 backdrop-blur-sm hover:border-cyan-500/60 hover:bg-cyan-500/10 transition-all duration-300"
+              >
+                <p className="text-2xl sm:text-3xl font-bold text-cyan-400">
+                  {stat.num}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-400">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Social Links */}
+          <div className="flex justify-center gap-4">
+            {socialLinks.map((link, i) => (
+              <button
+                key={i}
+                className="w-12 h-12 rounded-lg border border-cyan-500/40 bg-cyan-500/5 backdrop-blur-sm hover:border-cyan-500 hover:bg-cyan-500/20 hover:shadow-[0_0_20px_rgba(0,255,255,0.4)] transition-all duration-300 flex items-center justify-center text-cyan-400 font-bold hover:text-cyan-200 group"
+              >
+                <span className="group-hover:scale-125 transition-transform">
+                  {link.icon}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Floating Elements */}
+      <div className="fixed bottom-12 left-12 w-24 h-24 rounded-full border-2 border-cyan-500/30 animate-spin" style={{ animationDuration: "8s" }}></div>
+      <div className="fixed top-32 right-12 w-32 h-32 rounded-full border-2 border-pink-500/20 animate-spin" style={{ animationDuration: "12s", animationDirection: "reverse" }}></div>
+
+      {/* Scroll Indicator */}
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-20">
+        <div className="flex flex-col items-center gap-2 text-cyan-400 animate-bounce">
+          <span className="text-xs font-semibold">Scroll to explore</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
         </div>
       </div>
     </div>

@@ -5,4 +5,14 @@ import flowbiteReact from "flowbite-react/plugin/vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), flowbiteReact()],
+  server: {
+    headers: {
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+    },
+  },
+  optimizeDeps: {
+    // Exclude web-llm from Vite pre-bundling
+    exclude: ['@mlc-ai/web-llm'],
+  },
 })
